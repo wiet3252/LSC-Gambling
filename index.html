@@ -19,6 +19,8 @@
         .auth-form input { padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; }
         .btn-primary { background: #667eea; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 5px; cursor: pointer; font-size: 1rem; transition: background 0.3s; }
         .btn-primary:hover { background: #5a6fd8; }
+        .btn-secondary { background: #6c757d; color: white; border: none; padding: 0.5rem 1rem; border-radius: 5px; cursor: pointer; }
+        .btn-success { background: #28a745; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 5px; cursor: pointer; font-size: 1rem; }
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
         .stat-card { background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); text-align: center; }
         .stat-value { font-size: 2rem; font-weight: bold; color: #667eea; margin-top: 0.5rem; }
@@ -39,34 +41,38 @@
         .coin-result { font-size: 5rem; margin: 2rem 0; text-align: center; }
         .slots-machine { display: flex; justify-content: center; gap: 1rem; margin: 2rem 0; }
         .reel { width: 80px; height: 80px; border: 3px solid #333; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: white; }
+        .deposit-form, .redeem-form { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 500px; margin: 2rem auto; }
+        .deposit-form input, .redeem-form input { width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; margin-bottom: 1rem; }
+        .admin-section { background: white; padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .admin-section input { margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px; }
+        .leaderboard-list { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .leaderboard-item { padding: 1rem; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .leaderboard-item:first-child { background: linear-gradient(135deg, #ffd700, #ffb347); color: white; }
+        .leaderboard-item:nth-child(2) { background: linear-gradient(135deg, #c0c0c0, #a8a8a8); color: white; }
+        .leaderboard-item:nth-child(3) { background: linear-gradient(135deg, #cd7f32, #a0522d); color: white; }
         .hidden { display: none !important; }
         #message { margin-top: 1rem; padding: 1rem; border-radius: 5px; text-align: center; font-weight: bold; }
         .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
         .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
     </style>
 </head>
 <body>
     <div id="app"></div>
-
-    <!-- Supabase CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
     <script>
-        // ===================== CONFIGURATION =====================
+        // CONFIG
         const SUPABASE_URL = 'https://uzizjhkngxjtrpcuorsi.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6aXpqaGtuZ3hqdHJwY3VvcnNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU5MDg0NTEsImV4cCI6MjA4MTQ4NDQ1MX0.hrhNN8OekLca3iSDPtIVdTqT_ARe4NzQSb2Ml2lObeU';
         
-        // Initialize Supabase
         const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
-        // ===================== GLOBAL VARIABLES =====================
         let currentUser = null;
         let currentPage = 'index';
         let gameData = null;
         let diceBet = 0;
         let selectedChoice = null;
         
-        // ===================== HTML TEMPLATES =====================
         const PAGES = {
             index: `
                 <div class="container">
@@ -158,7 +164,7 @@
                             <h3>Redeem Codes</h3>
                             <p>Use promo codes</p>
                         </a>
-                        <a href="#" onclick="loadPage('admin')" class="game-card admin-card">
+                        <a href="#" onclick="loadPage('admin')" class="game-card">
                             <div class="game-icon">⚙️</div>
                             <h3>Admin Panel</h3>
                             <p>Admin controls</p>
@@ -198,7 +204,7 @@
                                     <button onclick="makeMove(1)" class="tower-btn">2</button>
                                     <button onclick="makeMove(2)" class="tower-btn">3</button>
                                 </div>
-                                <button onclick="cashOut()" class="btn-primary" style="background: #28a745;">💰 Cash Out</button>
+                                <button onclick="cashOut()" class="btn-success">💰 Cash Out</button>
                             </div>
                             <div style="text-align: center; margin: 1rem 0; font-size: 1.1rem;">
                                 <div>Bet: <span id="currentBet">0</span> LSC</div>
@@ -324,7 +330,6 @@
                 <div class="container">
                     <h1>🏆 Top LSC Holders</h1>
                     <div id="leaderboard" class="leaderboard-list">
-                        <!-- Leaderboard will be populated here -->
                     </div>
                 </div>
             `,
@@ -340,9 +345,9 @@
                 </nav>
 
                 <div class="container">
-                    <div style="background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 500px; margin: 2rem auto;">
+                    <div class="deposit-form">
                         <h1>💰 Deposit LSC</h1>
-                        <input type="number" id="depositAmount" placeholder="Amount to deposit" min="1" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; margin-bottom: 1rem;">
+                        <input type="number" id="depositAmount" placeholder="Amount to deposit" min="1">
                         <button onclick="deposit()" class="btn-primary">Deposit LSC</button>
                         <div id="message"></div>
                     </div>
@@ -360,9 +365,9 @@
                 </nav>
 
                 <div class="container">
-                    <div style="background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 500px; margin: 2rem auto;">
+                    <div class="redeem-form">
                         <h1>🎫 Redeem Code</h1>
-                        <input type="text" id="codeInput" placeholder="Enter code" style="text-transform: uppercase; width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; margin-bottom: 1rem;">
+                        <input type="text" id="codeInput" placeholder="Enter code" style="text-transform: uppercase;">
                         <button onclick="redeemCode()" class="btn-primary">Redeem</button>
                         <div id="message"></div>
                     </div>
@@ -381,7 +386,7 @@
                 <div class="container">
                     <h1>⚙️ Admin Panel</h1>
                     
-                    <div style="background: white; padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    <div class="admin-section">
                         <h3>Add Promo Code</h3>
                         <input type="text" id="codeName" placeholder="Code name" style="text-transform: uppercase; margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
                         <input type="number" id="codeAmount" placeholder="LSC amount" style="margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
@@ -389,7 +394,7 @@
                         <button onclick="addCode()" class="btn-primary">Add Code</button>
                     </div>
 
-                    <div style="background: white; padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    <div class="admin-section">
                         <h3>Add LSC to User</h3>
                         <input type="text" id="targetUser" placeholder="Username" style="margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
                         <input type="number" id="addAmount" placeholder="Amount" style="margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
@@ -401,9 +406,7 @@
             `
         };
 
-        // ===================== MAIN FUNCTIONS =====================
         function init() {
-            // Check if user is logged in
             const user = supabase.auth.user();
             if (user) {
                 currentUser = user;
@@ -420,7 +423,6 @@
 
             document.getElementById('app').innerHTML = content;
 
-            // Initialize page-specific logic
             switch(pageName) {
                 case 'dashboard':
                     loadDashboard();
@@ -431,7 +433,6 @@
             }
         }
 
-        // ===================== AUTHENTICATION =====================
         async function login() {
             const email = document.getElementById('loginEmail').value;
             const password = document.getElementById('loginPassword').value;
@@ -485,7 +486,6 @@
 
                 if (error) throw error;
 
-                // Create user profile in database
                 const { error: profileError } = await supabase
                     .from('profiles')
                     .insert([{
@@ -509,7 +509,6 @@
             loadPage('index');
         }
 
-        // ===================== DASHBOARD & LEADERBOARD =====================
         async function loadDashboard() {
             if (!currentUser) return;
 
@@ -544,7 +543,7 @@
                 const leaderboardElement = document.getElementById('leaderboard');
                 leaderboardElement.innerHTML = users
                     .map((user, index) => `
-                        <div style="padding: 1rem; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                        <div class="leaderboard-item">
                             <span>#${index + 1} ${user.username}</span>
                             <span>${user.balance.toLocaleString()} LSC</span>
                         </div>
@@ -555,7 +554,6 @@
             }
         }
 
-        // ===================== DEPOSIT & REDEEM =====================
         async function deposit() {
             const amount = parseInt(document.getElementById('depositAmount').value);
 
@@ -565,7 +563,6 @@
             }
 
             try {
-                // Get current balance
                 const { data: profile } = await supabase
                     .from('profiles')
                     .select('balance')
@@ -574,7 +571,6 @@
 
                 const newBalance = profile.balance + amount;
 
-                // Update balance
                 const { error } = await supabase
                     .from('profiles')
                     .update({ balance: newBalance })
@@ -582,7 +578,6 @@
 
                 if (error) throw error;
 
-                // Record deposit history
                 await supabase
                     .from('deposit_history')
                     .insert([{
@@ -608,7 +603,6 @@
             }
 
             try {
-                // Check if code exists
                 const { data: promoCode, error: codeError } = await supabase
                     .from('promo_codes')
                     .select('*')
@@ -620,7 +614,6 @@
                     return;
                 }
 
-                // Check if user has enough wager
                 const { data: profile } = await supabase
                     .from('profiles')
                     .select('total_wager')
@@ -632,7 +625,6 @@
                     return;
                 }
 
-                // Check if user already redeemed this code
                 const { data: existingRedemption } = await supabase
                     .from('code_redemptions')
                     .select('*')
@@ -645,7 +637,6 @@
                     return;
                 }
 
-                // Redeem code
                 const { data: updatedProfile } = await supabase
                     .from('profiles')
                     .select('balance')
@@ -661,7 +652,6 @@
 
                 if (updateError) throw updateError;
 
-                // Record redemption
                 await supabase
                     .from('code_redemptions')
                     .insert([{
@@ -678,7 +668,6 @@
             }
         }
 
-        // ===================== ADMIN FUNCTIONS =====================
         async function addCode() {
             const code = document.getElementById('codeName').value.toUpperCase().trim();
             const amount = parseInt(document.getElementById('codeAmount').value);
@@ -720,7 +709,6 @@
             }
 
             try {
-                // Find user by username
                 const { data: targetProfile } = await supabase
                     .from('profiles')
                     .select('id, balance')
@@ -749,7 +737,6 @@
             }
         }
 
-        // ===================== GAME FUNCTIONS =====================
         function startTower() {
             const betAmount = parseInt(document.getElementById('betAmount').value);
             const gameMode = document.getElementById('gameMode').value;
@@ -759,39 +746,31 @@
                 return;
             }
 
-            // Initialize game
-            const selectedMode = {
-                "normal": {"rows": 3, "cols": 3, "multipliers": {1: 1.3, 2: 1.9, 3: 2.5}, "mines": 1},
-                "hard": {"rows": 3, "cols": 3, "multipliers": {1: 2.5, 2: 5, 3: 7.7}, "mines": 2}
-            }[gameMode];
-
             gameData = {
                 bet: betAmount,
                 mode: gameMode,
-                currentRow: selectedMode.rows - 1,
+                currentRow: gameMode === 'normal' ? 2 : 2,
                 clicks: 0,
-                grid: Array(selectedMode.rows).fill().map(() => Array(selectedMode.cols).fill('⬜')),
+                grid: Array(3).fill().map(() => Array(3).fill('⬜')),
                 mines: [],
-                multipliers: selectedMode.multipliers
+                multipliers: gameMode === 'normal' ? {1: 1.3, 2: 1.9, 3: 2.5} : {1: 2.5, 2: 5, 3: 7.7}
             };
 
-            // Generate mines
-            for (let row = 0; row < selectedMode.rows; row++) {
+            for (let row = 0; row < 3; row++) {
                 const rowMines = [];
-                for (let i = 0; i < selectedMode.mines; i++) {
+                const mineCount = gameMode === 'normal' ? 1 : 2;
+                for (let i = 0; i < mineCount; i++) {
                     let col;
                     do {
-                        col = Math.floor(Math.random() * selectedMode.cols);
+                        col = Math.floor(Math.random() * 3);
                     } while (rowMines.includes(col));
                     rowMines.push(col);
                 }
                 gameData.mines.push(rowMines);
             }
 
-            // Deduct bet from database
             updateBalance(-betAmount);
 
-            // Show game area
             document.getElementById('betForm').classList.add('hidden');
             document.getElementById('gameArea').classList.remove('hidden');
 
@@ -819,7 +798,6 @@
             if (!gameData || gameData.currentRow < 0) return;
 
             if (gameData.mines[gameData.currentRow].includes(column)) {
-                // Hit mine
                 gameData.grid[gameData.currentRow][column] = '💥';
                 renderTowerGrid();
                 await updateWager(gameData.bet);
@@ -828,7 +806,6 @@
                 return;
             }
 
-            // Safe move
             gameData.clicks++;
             gameData.grid[gameData.currentRow][column] = '🟩';
             gameData.currentRow--;
@@ -836,7 +813,6 @@
             document.getElementById('currentMultiplier').textContent = `${gameData.multipliers[gameData.clicks]}x`;
 
             if (gameData.currentRow < 0) {
-                // Completed all levels
                 const winnings = Math.floor(gameData.bet * gameData.multipliers[gameData.clicks]);
                 await addWinnings(winnings);
                 await updateWager(gameData.bet);
@@ -876,7 +852,6 @@
                 return;
             }
 
-            // Check balance
             const { data: profile } = await supabase
                 .from('profiles')
                 .select('balance')
@@ -888,17 +863,14 @@
                 return;
             }
 
-            // Deduct bet
             await updateBalance(-betAmount);
             diceBet = betAmount;
 
-            // Show game area
             document.getElementById('betForm').classList.add('hidden');
             document.getElementById('gameArea').classList.remove('hidden');
 
             document.getElementById('currentBet').textContent = betAmount.toLocaleString();
 
-            // Start dice roll animation
             rollDice();
         }
 
@@ -906,12 +878,10 @@
             const pointer = document.getElementById('dicePointer');
             const positions = [];
 
-            // Generate 16 random positions for animation
             for (let i = 0; i < 16; i++) {
                 positions.push(Math.random() * 100);
             }
 
-            // Final position (45% green, 55% red)
             const finalPosition = Math.random() * 100;
             positions.push(finalPosition);
 
@@ -924,7 +894,6 @@
                     step++;
                     setTimeout(animate, 150);
                 } else {
-                    // Animation complete
                     const isGreen = finalPosition < 45;
                     await updateWager(diceBet);
 
@@ -936,7 +905,6 @@
                         showMessage(`🔴 Red! You lost ${diceBet.toLocaleString()} LSC!`, 'error');
                     }
 
-                    // Reset game
                     setTimeout(() => {
                         document.getElementById('betForm').classList.remove('hidden');
                         document.getElementById('gameArea').classList.add('hidden');
@@ -972,7 +940,6 @@
                 return;
             }
 
-            // Check balance
             const { data: profile } = await supabase
                 .from('profiles')
                 .select('balance')
@@ -984,17 +951,14 @@
                 return;
             }
 
-            // Deduct bet
             await updateBalance(-betAmount);
 
-            // Hide bet form and show result
             document.getElementById('betForm').classList.add('hidden');
             document.getElementById('resultArea').classList.remove('hidden');
 
             const coinResult = document.getElementById('coinResult');
             const resultText = document.getElementById('resultText');
 
-            // Animation
             const flips = ['⚪', '⚫', '⚪', '⚫', '⚪', '⚫'];
             let flipIndex = 0;
 
@@ -1004,7 +968,6 @@
                     flipIndex++;
                     setTimeout(animate, 200);
                 } else {
-                    // Final result
                     const result = Math.random() < 0.5 ? 'heads' : 'tails';
                     coinResult.textContent = result === 'heads' ? '⚪' : '⚫';
 
@@ -1021,7 +984,6 @@
                         resultText.style.color = '#dc3545';
                     }
 
-                    // Reset after 3 seconds
                     setTimeout(() => {
                         document.getElementById('betForm').classList.remove('hidden');
                         document.getElementById('resultArea').classList.add('hidden');
@@ -1045,7 +1007,6 @@
                 return;
             }
 
-            // Check balance
             const { data: profile } = await supabase
                 .from('profiles')
                 .select('balance')
@@ -1057,10 +1018,8 @@
                 return;
             }
 
-            // Deduct bet
             await updateBalance(-betAmount);
 
-            // Hide bet form and show result
             document.getElementById('betForm').classList.add('hidden');
             document.getElementById('resultArea').classList.remove('hidden');
 
@@ -1071,7 +1030,6 @@
 
             const symbols = ['🍒', '🍋', '🍊', '🍇', '🔔', '⭐', '💎'];
 
-            // Spinning animation
             let spinCount = 0;
             const maxSpins = 10;
 
@@ -1083,7 +1041,6 @@
                     spinCount++;
                     setTimeout(spin, 100);
                 } else {
-                    // Final result
                     const final1 = symbols[Math.floor(Math.random() * symbols.length)];
                     const final2 = symbols[Math.floor(Math.random() * symbols.length)];
                     const final3 = symbols[Math.floor(Math.random() * symbols.length)];
@@ -1092,13 +1049,11 @@
                     reel2.textContent = final2;
                     reel3.textContent = final3;
 
-                    // Calculate winnings
                     let winnings = 0;
                     let message = '';
                     let color = 'error';
 
                     if (final1 === final2 && final2 === final3) {
-                        // Jackpot
                         if (final1 === '💎') {
                             winnings = betAmount * 50;
                         } else if (final1 === '⭐') {
@@ -1111,12 +1066,10 @@
                         message = `JACKPOT! You won ${winnings.toLocaleString()} LSC!`;
                         color = 'success';
                     } else if (final1 === final2 || final2 === final3 || final1 === final3) {
-                        // Two of a kind
                         winnings = betAmount * 2;
                         message = `Two of a kind! You won ${winnings.toLocaleString()} LSC!`;
                         color = 'info';
                     } else {
-                        // Loss
                         message = 'Better luck next time!';
                         color = 'error';
                     }
@@ -1131,7 +1084,6 @@
                     resultText.textContent = message;
                     resultText.className = `result-text ${color}`;
 
-                    // Reset after 3 seconds
                     setTimeout(() => {
                         document.getElementById('betForm').classList.remove('hidden');
                         document.getElementById('resultArea').classList.add('hidden');
@@ -1143,7 +1095,6 @@
             spin();
         }
 
-        // ===================== HELPER FUNCTIONS =====================
         async function updateWager(amount) {
             const { data: profile } = await supabase
                 .from('profiles')
@@ -1228,7 +1179,6 @@
 
         // Auth tab switching
         document.addEventListener('DOMContentLoaded', function() {
-            // Tab switching for login/register
             const loginTab = document.getElementById('loginTab');
             const registerTab = document.getElementById('registerTab');
             if (loginTab && registerTab) {
@@ -1247,7 +1197,6 @@
                 });
             }
 
-            // Initialize app
             init();
         });
     </script>

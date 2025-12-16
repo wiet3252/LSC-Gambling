@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LSC Gambling</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; color: #333; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .navbar { background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); padding: 1rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; color: #667eea; }
+        .nav-user { display: flex; align-items: center; gap: 1rem; }
+        .auth-card { background: white; border-radius: 10px; padding: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 400px; margin: 5rem auto; }
+        .auth-tabs { display: flex; margin-bottom: 1rem; }
+        .tab { flex: 1; padding: 0.5rem; border: none; background: #f0f0f0; cursor: pointer; border-radius: 5px 5px 0 0; }
+        .tab.active { background: #667eea; color: white; }
+        .auth-form { display: flex; flex-direction: column; gap: 1rem; }
+        .auth-form input { padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; }
+        .btn-primary { background: #667eea; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 5px; cursor: pointer; font-size: 1rem; transition: background 0.3s; }
+        .btn-primary:hover { background: #5a6fd8; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); text-align: center; }
+        .stat-value { font-size: 2rem; font-weight: bold; color: #667eea; margin-top: 0.5rem; }
+        .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+        .game-card { background: white; padding: 1.5rem; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); text-decoration: none; color: #333; transition: transform 0.3s; display: block; }
+        .game-card:hover { transform: translateY(-5px); }
+        .game-icon { font-size: 3rem; margin-bottom: 1rem; }
+        .game-container { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 800px; margin: 2rem auto; }
+        .tower-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 2rem 0; max-width: 300px; margin: 2rem auto; }
+        .tower-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 2rem; border-radius: 5px; background: #f8f9fa; border: 2px solid #dee2e6; }
+        .control-buttons { display: flex; gap: 1rem; }
+        .tower-btn { width: 60px; height: 60px; border-radius: 50%; border: none; background: #667eea; color: white; font-size: 1.5rem; cursor: pointer; }
+        .dice-bar { height: 60px; background: linear-gradient(to right, #28a745 45%, #dc3545 45%); border-radius: 30px; position: relative; border: 3px solid #333; margin: 2rem 0; }
+        .dice-pointer { position: absolute; top: 50%; transform: translateY(-50%); background: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 3px solid #333; }
+        .choice-buttons { display: flex; gap: 1rem; margin: 1rem 0; }
+        .choice-btn { flex: 1; padding: 1rem; border: 2px solid #ddd; background: white; border-radius: 10px; cursor: pointer; font-size: 1.2rem; }
+        .choice-btn.selected { border-color: #667eea; background: #f8f9ff; }
+        .coin-result { font-size: 5rem; margin: 2rem 0; text-align: center; }
+        .slots-machine { display: flex; justify-content: center; gap: 1rem; margin: 2rem 0; }
+        .reel { width: 80px; height: 80px; border: 3px solid #333; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: white; }
+        .hidden { display: none !important; }
+        #message { margin-top: 1rem; padding: 1rem; border-radius: 5px; text-align: center; font-weight: bold; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script>
+        // ===================== CONFIGURATION =====================
+        const SUPABASE_URL = 'https://uzizjhkngxjtrpcuorsi.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6aXpqaGtuZ3hqdHJwY3VvcnNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU5MDg0NTEsImV4cCI6MjA4MTQ4NDQ1MX0.hrhNN8OekLca3iSDPtIVdTqT_ARe4NzQSb2Ml2lObeU';
+        
+        // Initialize Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        // ===================== GLOBAL VARIABLES =====================
+        let currentUser = null;
+        let currentPage = 'index';
+        let gameData = null;
+        let diceBet = 0;
+        let selectedChoice = null;
+        
+        // ===================== HTML TEMPLATES =====================
+        const PAGES = {
+            index: `
+                <div class="container">
+                    <div class="auth-card">
+                        <h1>🎰 LSC Gambling</h1>
+                        <div class="auth-tabs">
+                            <button id="loginTab" class="tab active">Login</button>
+                            <button id="registerTab" class="tab">Register</button>
+                        </div>
+                        
+                        <div id="loginForm" class="auth-form">
+                            <input type="email" id="loginEmail" placeholder="Email" required>
+                            <input type="password" id="loginPassword" placeholder="Password" required>
+                            <button onclick="login()" class="btn-primary">Login</button>
+                        </div>
+                        
+                        <div id="registerForm" class="auth-form hidden">
+                            <input type="text" id="regUsername" placeholder="Username" required>
+                            <input type="email" id="regEmail" placeholder="Email" required>
+                            <input type="password" id="regPassword" placeholder="Password" required>
+                            <input type="password" id="regConfirmPassword" placeholder="Confirm Password" required>
+                            <button onclick="register()" class="btn-primary">Register</button>
+                        </div>
+                        
+                        <div id="message"></div>
+                    </div>
+                </div>
+            `,
+            
+            dashboard: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <span id="balance">0 LSC</span> | 
+                        <button onclick="logout()" class="btn-secondary">Logout</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h3>Balance</h3>
+                            <div class="stat-value" id="balance">0 LSC</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Total Wagered</h3>
+                            <div class="stat-value" id="totalWager">0 LSC</div>
+                        </div>
+                        <div class="stat-card">
+                            <h3>Level</h3>
+                            <div class="stat-value" id="level">0</div>
+                        </div>
+                    </div>
+
+                    <div class="games-grid">
+                        <a href="#" onclick="loadPage('tower')" class="game-card">
+                            <div class="game-icon">🏗️</div>
+                            <h3>Tower</h3>
+                            <p>Mine sweeping game with multipliers</p>
+                        </a>
+                        <a href="#" onclick="loadPage('dice')" class="game-card">
+                            <div class="game-icon">🎲</div>
+                            <h3>Dice</h3>
+                            <p>Green/Red dice rolling game</p>
+                        </a>
+                        <a href="#" onclick="loadPage('coinflip')" class="game-card">
+                            <div class="game-icon">🪙</div>
+                            <h3>Coinflip</h3>
+                            <p>Heads or tails gambling</p>
+                        </a>
+                        <a href="#" onclick="loadPage('slots')" class="game-card">
+                            <div class="game-icon">🎰</div>
+                            <h3>Slots</h3>
+                            <p>Classic slot machine</p>
+                        </a>
+                        <a href="#" onclick="loadPage('leaderboard')" class="game-card">
+                            <div class="game-icon">🏆</div>
+                            <h3>Leaderboard</h3>
+                            <p>Top LSC holders</p>
+                        </a>
+                        <a href="#" onclick="loadPage('deposit')" class="game-card">
+                            <div class="game-icon">💰</div>
+                            <h3>Deposit</h3>
+                            <p>Add LSC to your account</p>
+                        </a>
+                        <a href="#" onclick="loadPage('redeem')" class="game-card">
+                            <div class="game-icon">🎫</div>
+                            <h3>Redeem Codes</h3>
+                            <p>Use promo codes</p>
+                        </a>
+                        <a href="#" onclick="loadPage('admin')" class="game-card admin-card">
+                            <div class="game-icon">⚙️</div>
+                            <h3>Admin Panel</h3>
+                            <p>Admin controls</p>
+                        </a>
+                    </div>
+                </div>
+            `,
+            
+            tower: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <span id="balance">0 LSC</span> | 
+                        <button onclick="loadPage('dashboard')" class="btn-secondary">Dashboard</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <div class="game-container">
+                        <h1>🏗️ Tower Game</h1>
+                        
+                        <div id="betForm">
+                            <input type="number" id="betAmount" placeholder="Bet amount (1000-100000)" min="1000" max="100000">
+                            <select id="gameMode">
+                                <option value="normal">Normal (1.3x - 2.5x)</option>
+                                <option value="hard">Hard (2.5x - 7.7x)</option>
+                            </select>
+                            <button onclick="startTower()" class="btn-primary">Start Game</button>
+                        </div>
+
+                        <div id="gameArea" class="hidden">
+                            <div class="tower-grid" id="towerGrid"></div>
+                            <div style="display: flex; flex-direction: column; align-items: center; gap: 1rem; margin: 2rem 0;">
+                                <div class="control-buttons">
+                                    <button onclick="makeMove(0)" class="tower-btn">1</button>
+                                    <button onclick="makeMove(1)" class="tower-btn">2</button>
+                                    <button onclick="makeMove(2)" class="tower-btn">3</button>
+                                </div>
+                                <button onclick="cashOut()" class="btn-primary" style="background: #28a745;">💰 Cash Out</button>
+                            </div>
+                            <div style="text-align: center; margin: 1rem 0; font-size: 1.1rem;">
+                                <div>Bet: <span id="currentBet">0</span> LSC</div>
+                                <div>Multiplier: <span id="currentMultiplier">1.0x</span></div>
+                            </div>
+                        </div>
+
+                        <div id="message"></div>
+                    </div>
+                </div>
+            `,
+            
+            dice: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <span id="balance">0 LSC</span> | 
+                        <button onclick="loadPage('dashboard')" class="btn-secondary">Dashboard</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <div class="game-container">
+                        <h1>🎲 Dice Game</h1>
+                        
+                        <div id="betForm">
+                            <input type="number" id="betAmount" placeholder="Bet amount (1000-100000)" min="1000" max="100000">
+                            <button onclick="startDice()" class="btn-primary">🎲 Roll Dice</button>
+                        </div>
+
+                        <div id="gameArea" class="hidden">
+                            <div class="dice-bar">
+                                <div class="dice-pointer" id="dicePointer">🎯 50.00</div>
+                            </div>
+                            <div style="text-align: center; margin: 1rem 0; font-size: 1.1rem;">
+                                <div>Bet: <span id="currentBet">0</span> LSC</div>
+                                <div>Payout: 1.90x on Green</div>
+                            </div>
+                        </div>
+
+                        <div id="message"></div>
+                    </div>
+                </div>
+            `,
+            
+            coinflip: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <span id="balance">0 LSC</span> | 
+                        <button onclick="loadPage('dashboard')" class="btn-secondary">Dashboard</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <div class="game-container">
+                        <h1>🪙 Coinflip</h1>
+                        
+                        <div id="betForm">
+                            <input type="number" id="betAmount" placeholder="Bet amount (1000-100000)" min="1000" max="100000">
+                            <div class="choice-buttons">
+                                <button onclick="selectChoice('heads')" id="headsBtn" class="choice-btn">Heads ⚪</button>
+                                <button onclick="selectChoice('tails')" id="tailsBtn" class="choice-btn">Tails ⚫</button>
+                            </div>
+                            <button onclick="flipCoin()" id="flipBtn" class="btn-primary hidden">Flip Coin!</button>
+                        </div>
+
+                        <div id="resultArea" class="hidden">
+                            <div class="coin-result" id="coinResult">⚪</div>
+                            <div class="result-text" id="resultText"></div>
+                        </div>
+
+                        <div id="message"></div>
+                    </div>
+                </div>
+            `,
+            
+            slots: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <span id="balance">0 LSC</span> | 
+                        <button onclick="loadPage('dashboard')" class="btn-secondary">Dashboard</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <div class="game-container">
+                        <h1>🎰 Slots</h1>
+                        
+                        <div id="betForm">
+                            <input type="number" id="betAmount" placeholder="Bet amount (1000-100000)" min="1000" max="100000">
+                            <button onclick="spinSlots()" class="btn-primary">🎰 Spin!</button>
+                        </div>
+
+                        <div class="slots-machine">
+                            <div class="reel" id="reel1">❓</div>
+                            <div class="reel" id="reel2">❓</div>
+                            <div class="reel" id="reel3">❓</div>
+                        </div>
+
+                        <div id="resultArea" class="hidden">
+                            <div class="result-text" id="resultText"></div>
+                        </div>
+
+                        <div id="message"></div>
+                    </div>
+                </div>
+            `,
+            
+            leaderboard: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <button onclick="loadPage('dashboard')" class="btn-secondary">Dashboard</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <h1>🏆 Top LSC Holders</h1>
+                    <div id="leaderboard" class="leaderboard-list">
+                        <!-- Leaderboard will be populated here -->
+                    </div>
+                </div>
+            `,
+            
+            deposit: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <span id="balance">0 LSC</span> | 
+                        <button onclick="loadPage('dashboard')" class="btn-secondary">Dashboard</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <div style="background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 500px; margin: 2rem auto;">
+                        <h1>💰 Deposit LSC</h1>
+                        <input type="number" id="depositAmount" placeholder="Amount to deposit" min="1" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; margin-bottom: 1rem;">
+                        <button onclick="deposit()" class="btn-primary">Deposit LSC</button>
+                        <div id="message"></div>
+                    </div>
+                </div>
+            `,
+            
+            redeem: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <span id="balance">0 LSC</span> | 
+                        <button onclick="loadPage('dashboard')" class="btn-secondary">Dashboard</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <div style="background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 500px; margin: 2rem auto;">
+                        <h1>🎫 Redeem Code</h1>
+                        <input type="text" id="codeInput" placeholder="Enter code" style="text-transform: uppercase; width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; margin-bottom: 1rem;">
+                        <button onclick="redeemCode()" class="btn-primary">Redeem</button>
+                        <div id="message"></div>
+                    </div>
+                </div>
+            `,
+            
+            admin: `
+                <nav class="navbar">
+                    <div class="nav-brand">🎰 LSC Gambling</div>
+                    <div class="nav-user">
+                        <span id="username"></span> | 
+                        <button onclick="loadPage('dashboard')" class="btn-secondary">Dashboard</button>
+                    </div>
+                </nav>
+
+                <div class="container">
+                    <h1>⚙️ Admin Panel</h1>
+                    
+                    <div style="background: white; padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h3>Add Promo Code</h3>
+                        <input type="text" id="codeName" placeholder="Code name" style="text-transform: uppercase; margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                        <input type="number" id="codeAmount" placeholder="LSC amount" style="margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                        <input type="number" id="requiredWager" placeholder="Required wager (0 = none)" style="margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                        <button onclick="addCode()" class="btn-primary">Add Code</button>
+                    </div>
+
+                    <div style="background: white; padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h3>Add LSC to User</h3>
+                        <input type="text" id="targetUser" placeholder="Username" style="margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                        <input type="number" id="addAmount" placeholder="Amount" style="margin-right: 0.5rem; padding: 0.5rem; border: 1px solid #ddd; border-radius: 5px;">
+                        <button onclick="addLSC()" class="btn-primary">Add LSC</button>
+                    </div>
+
+                    <div id="message"></div>
+                </div>
+            `
+        };
+
+        // ===================== MAIN FUNCTIONS =====================
+        function init() {
+            // Check if user is logged in
+            const user = supabase.auth.user();
+            if (user) {
+                currentUser = user;
+                loadPage('dashboard');
+            } else {
+                loadPage('index');
+            }
+        }
+
+        function loadPage(pageName) {
+            currentPage = pageName;
+            const content = PAGES[pageName];
+            if (!content) return;
+
+            document.getElementById('app').innerHTML = content;
+
+            // Initialize page-specific logic
+            switch(pageName) {
+                case 'dashboard':
+                    loadDashboard();
+                    break;
+                case 'leaderboard':
+                    loadLeaderboard();
+                    break;
+            }
+        }
+
+        // ===================== AUTHENTICATION =====================
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!email || !password) {
+                showMessage('Please fill all fields', 'error');
+                return;
+            }
+            
+            try {
+                const { user, error } = await supabase.auth.signIn({
+                    email: email,
+                    password: password
+                });
+
+                if (error) throw error;
+
+                currentUser = user;
+                loadPage('dashboard');
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+            if (!username || !email || !password) {
+                showMessage('Please fill all fields', 'error');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                showMessage('Passwords do not match', 'error');
+                return;
+            }
+
+            if (password.length < 6) {
+                showMessage('Password must be at least 6 characters', 'error');
+                return;
+            }
+
+            try {
+                const { user, error } = await supabase.auth.signUp({
+                    email: email,
+                    password: password
+                });
+
+                if (error) throw error;
+
+                // Create user profile in database
+                const { error: profileError } = await supabase
+                    .from('profiles')
+                    .insert([{
+                        id: user.id,
+                        username: username,
+                        balance: 0,
+                        total_wager: 0
+                    }]);
+
+                if (profileError) throw profileError;
+
+                showMessage('Registration successful! Please check your email and login.', 'success');
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        }
+
+        async function logout() {
+            await supabase.auth.signOut();
+            currentUser = null;
+            loadPage('index');
+        }
+
+        // ===================== DASHBOARD & LEADERBOARD =====================
+        async function loadDashboard() {
+            if (!currentUser) return;
+
+            try {
+                const { data: profile, error } = await supabase
+                    .from('profiles')
+                    .select('*')
+                    .eq('id', currentUser.id)
+                    .single();
+
+                if (error) throw error;
+
+                document.getElementById('username').textContent = profile.username;
+                document.getElementById('balance').textContent = `${profile.balance.toLocaleString()} LSC`;
+                document.getElementById('totalWager').textContent = `${profile.total_wager.toLocaleString()} LSC`;
+                document.getElementById('level').textContent = Math.floor(profile.total_wager / 1000);
+            } catch (error) {
+                showMessage('Error loading dashboard', 'error');
+            }
+        }
+
+        async function loadLeaderboard() {
+            try {
+                const { data: users, error } = await supabase
+                    .from('profiles')
+                    .select('username, balance')
+                    .order('balance', { ascending: false })
+                    .limit(10);
+
+                if (error) throw error;
+
+                const leaderboardElement = document.getElementById('leaderboard');
+                leaderboardElement.innerHTML = users
+                    .map((user, index) => `
+                        <div style="padding: 1rem; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                            <span>#${index + 1} ${user.username}</span>
+                            <span>${user.balance.toLocaleString()} LSC</span>
+                        </div>
+                    `)
+                    .join('');
+            } catch (error) {
+                showMessage('Error loading leaderboard', 'error');
+            }
+        }
+
+        // ===================== DEPOSIT & REDEEM =====================
+        async function deposit() {
+            const amount = parseInt(document.getElementById('depositAmount').value);
+
+            if (!amount || amount <= 0) {
+                showMessage('Please enter a valid amount', 'error');
+                return;
+            }
+
+            try {
+                // Get current balance
+                const { data: profile } = await supabase
+                    .from('profiles')
+                    .select('balance')
+                    .eq('id', currentUser.id)
+                    .single();
+
+                const newBalance = profile.balance + amount;
+
+                // Update balance
+                const { error } = await supabase
+                    .from('profiles')
+                    .update({ balance: newBalance })
+                    .eq('id', currentUser.id);
+
+                if (error) throw error;
+
+                // Record deposit history
+                await supabase
+                    .from('deposit_history')
+                    .insert([{
+                        user_id: currentUser.id,
+                        amount: amount,
+                        timestamp: new Date().toISOString()
+                    }]);
+
+                showMessage(`Successfully deposited ${amount.toLocaleString()} LSC!`, 'success');
+                updateBalanceDisplay();
+                document.getElementById('depositAmount').value = '';
+            } catch (error) {
+                showMessage('Error processing deposit', 'error');
+            }
+        }
+
+        async function redeemCode() {
+            const code = document.getElementById('codeInput').value.toUpperCase().trim();
+
+            if (!code) {
+                showMessage('Please enter a code', 'error');
+                return;
+            }
+
+            try {
+                // Check if code exists
+                const { data: promoCode, error: codeError } = await supabase
+                    .from('promo_codes')
+                    .select('*')
+                    .eq('code', code)
+                    .single();
+
+                if (codeError || !promoCode) {
+                    showMessage('Invalid code', 'error');
+                    return;
+                }
+
+                // Check if user has enough wager
+                const { data: profile } = await supabase
+                    .from('profiles')
+                    .select('total_wager')
+                    .eq('id', currentUser.id)
+                    .single();
+
+                if (profile.total_wager < promoCode.required_wager) {
+                    showMessage(`You need at least ${promoCode.required_wager.toLocaleString()} LSC in total wagers!`, 'error');
+                    return;
+                }
+
+                // Check if user already redeemed this code
+                const { data: existingRedemption } = await supabase
+                    .from('code_redemptions')
+                    .select('*')
+                    .eq('user_id', currentUser.id)
+                    .eq('code_id', promoCode.id)
+                    .single();
+
+                if (existingRedemption) {
+                    showMessage('You have already used this code', 'error');
+                    return;
+                }
+
+                // Redeem code
+                const { data: updatedProfile } = await supabase
+                    .from('profiles')
+                    .select('balance')
+                    .eq('id', currentUser.id)
+                    .single();
+
+                const newBalance = updatedProfile.balance + promoCode.amount;
+
+                const { error: updateError } = await supabase
+                    .from('profiles')
+                    .update({ balance: newBalance })
+                    .eq('id', currentUser.id);
+
+                if (updateError) throw updateError;
+
+                // Record redemption
+                await supabase
+                    .from('code_redemptions')
+                    .insert([{
+                        user_id: currentUser.id,
+                        code_id: promoCode.id,
+                        redeemed_at: new Date().toISOString()
+                    }]);
+
+                showMessage(`Successfully redeemed ${promoCode.amount.toLocaleString()} LSC!`, 'success');
+                updateBalanceDisplay();
+                document.getElementById('codeInput').value = '';
+            } catch (error) {
+                showMessage('Error redeeming code', 'error');
+            }
+        }
+
+        // ===================== ADMIN FUNCTIONS =====================
+        async function addCode() {
+            const code = document.getElementById('codeName').value.toUpperCase().trim();
+            const amount = parseInt(document.getElementById('codeAmount').value);
+            const requiredWager = parseInt(document.getElementById('requiredWager').value) || 0;
+
+            if (!code || !amount) {
+                showMessage('Please fill all fields', 'error');
+                return;
+            }
+
+            try {
+                const { error } = await supabase
+                    .from('promo_codes')
+                    .insert([{
+                        code: code,
+                        amount: amount,
+                        required_wager: requiredWager,
+                        created_by: currentUser.id
+                    }]);
+
+                if (error) throw error;
+
+                showMessage(`Code ${code} added successfully!`, 'success');
+                document.getElementById('codeName').value = '';
+                document.getElementById('codeAmount').value = '';
+                document.getElementById('requiredWager').value = '';
+            } catch (error) {
+                showMessage('Error adding code', 'error');
+            }
+        }
+
+        async function addLSC() {
+            const targetUser = document.getElementById('targetUser').value.trim();
+            const amount = parseInt(document.getElementById('addAmount').value);
+
+            if (!targetUser || !amount) {
+                showMessage('Please fill all fields', 'error');
+                return;
+            }
+
+            try {
+                // Find user by username
+                const { data: targetProfile } = await supabase
+                    .from('profiles')
+                    .select('id, balance')
+                    .eq('username', targetUser)
+                    .single();
+
+                if (!targetProfile) {
+                    showMessage('User not found', 'error');
+                    return;
+                }
+
+                const newBalance = targetProfile.balance + amount;
+
+                const { error } = await supabase
+                    .from('profiles')
+                    .update({ balance: newBalance })
+                    .eq('id', targetProfile.id);
+
+                if (error) throw error;
+
+                showMessage(`Added ${amount.toLocaleString()} LSC to ${targetUser}`, 'success');
+                document.getElementById('targetUser').value = '';
+                document.getElementById('addAmount').value = '';
+            } catch (error) {
+                showMessage('Error adding LSC', 'error');
+            }
+        }
+
+        // ===================== GAME FUNCTIONS =====================
+        function startTower() {
+            const betAmount = parseInt(document.getElementById('betAmount').value);
+            const gameMode = document.getElementById('gameMode').value;
+
+            if (betAmount < 1000 || betAmount > 100000) {
+                showMessage('Bet must be between 1,000 and 100,000 LSC', 'error');
+                return;
+            }
+
+            // Initialize game
+            const selectedMode = {
+                "normal": {"rows": 3, "cols": 3, "multipliers": {1: 1.3, 2: 1.9, 3: 2.5}, "mines": 1},
+                "hard": {"rows": 3, "cols": 3, "multipliers": {1: 2.5, 2: 5, 3: 7.7}, "mines": 2}
+            }[gameMode];
+
+            gameData = {
+                bet: betAmount,
+                mode: gameMode,
+                currentRow: selectedMode.rows - 1,
+                clicks: 0,
+                grid: Array(selectedMode.rows).fill().map(() => Array(selectedMode.cols).fill('⬜')),
+                mines: [],
+                multipliers: selectedMode.multipliers
+            };
+
+            // Generate mines
+            for (let row = 0; row < selectedMode.rows; row++) {
+                const rowMines = [];
+                for (let i = 0; i < selectedMode.mines; i++) {
+                    let col;
+                    do {
+                        col = Math.floor(Math.random() * selectedMode.cols);
+                    } while (rowMines.includes(col));
+                    rowMines.push(col);
+                }
+                gameData.mines.push(rowMines);
+            }
+
+            // Deduct bet from database
+            updateBalance(-betAmount);
+
+            // Show game area
+            document.getElementById('betForm').classList.add('hidden');
+            document.getElementById('gameArea').classList.remove('hidden');
+
+            document.getElementById('currentBet').textContent = betAmount.toLocaleString();
+            document.getElementById('currentMultiplier').textContent = '1.0x';
+
+            renderTowerGrid();
+        }
+
+        function renderTowerGrid() {
+            const gridElement = document.getElementById('towerGrid');
+            gridElement.innerHTML = '';
+
+            for (let row = 0; row < gameData.grid.length; row++) {
+                for (let col = 0; col < gameData.grid[row].length; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'tower-cell';
+                    cell.textContent = gameData.grid[row][col];
+                    gridElement.appendChild(cell);
+                }
+            }
+        }
+
+        async function makeMove(column) {
+            if (!gameData || gameData.currentRow < 0) return;
+
+            if (gameData.mines[gameData.currentRow].includes(column)) {
+                // Hit mine
+                gameData.grid[gameData.currentRow][column] = '💥';
+                renderTowerGrid();
+                await updateWager(gameData.bet);
+                showMessage('💥 You hit a mine! Game Over!', 'error');
+                endTowerGame();
+                return;
+            }
+
+            // Safe move
+            gameData.clicks++;
+            gameData.grid[gameData.currentRow][column] = '🟩';
+            gameData.currentRow--;
+
+            document.getElementById('currentMultiplier').textContent = `${gameData.multipliers[gameData.clicks]}x`;
+
+            if (gameData.currentRow < 0) {
+                // Completed all levels
+                const winnings = Math.floor(gameData.bet * gameData.multipliers[gameData.clicks]);
+                await addWinnings(winnings);
+                await updateWager(gameData.bet);
+                renderTowerGrid();
+                showMessage(`🎉 Completed all levels! Won ${winnings.toLocaleString()} LSC!`, 'success');
+                endTowerGame();
+            } else {
+                renderTowerGrid();
+            }
+        }
+
+        async function cashOut() {
+            if (!gameData || gameData.clicks === 0) {
+                showMessage('You need to make at least one move!', 'error');
+                return;
+            }
+
+            const winnings = Math.floor(gameData.bet * gameData.multipliers[gameData.clicks]);
+            await addWinnings(winnings);
+            await updateWager(gameData.bet);
+            showMessage(`💰 Cashed out! Won ${winnings.toLocaleString()} LSC!`, 'success');
+            endTowerGame();
+        }
+
+        function endTowerGame() {
+            gameData = null;
+            document.getElementById('betForm').classList.remove('hidden');
+            document.getElementById('gameArea').classList.add('hidden');
+            document.getElementById('betAmount').value = '';
+        }
+
+        async function startDice() {
+            const betAmount = parseInt(document.getElementById('betAmount').value);
+
+            if (betAmount < 1000 || betAmount > 100000) {
+                showMessage('Bet must be between 1,000 and 100,000 LSC', 'error');
+                return;
+            }
+
+            // Check balance
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('balance')
+                .eq('id', currentUser.id)
+                .single();
+
+            if (profile.balance < betAmount) {
+                showMessage('Insufficient balance', 'error');
+                return;
+            }
+
+            // Deduct bet
+            await updateBalance(-betAmount);
+            diceBet = betAmount;
+
+            // Show game area
+            document.getElementById('betForm').classList.add('hidden');
+            document.getElementById('gameArea').classList.remove('hidden');
+
+            document.getElementById('currentBet').textContent = betAmount.toLocaleString();
+
+            // Start dice roll animation
+            rollDice();
+        }
+
+        function rollDice() {
+            const pointer = document.getElementById('dicePointer');
+            const positions = [];
+
+            // Generate 16 random positions for animation
+            for (let i = 0; i < 16; i++) {
+                positions.push(Math.random() * 100);
+            }
+
+            // Final position (45% green, 55% red)
+            const finalPosition = Math.random() * 100;
+            positions.push(finalPosition);
+
+            let step = 0;
+            const animate = async () => {
+                if (step < positions.length) {
+                    const pos = positions[step];
+                    pointer.style.left = `${pos}%`;
+                    pointer.textContent = `🎯 ${pos.toFixed(2)}`;
+                    step++;
+                    setTimeout(animate, 150);
+                } else {
+                    // Animation complete
+                    const isGreen = finalPosition < 45;
+                    await updateWager(diceBet);
+
+                    if (isGreen) {
+                        const winnings = Math.floor(diceBet * 1.90);
+                        await addWinnings(winnings);
+                        showMessage(`🟢 Green! You won ${winnings.toLocaleString()} LSC!`, 'success');
+                    } else {
+                        showMessage(`🔴 Red! You lost ${diceBet.toLocaleString()} LSC!`, 'error');
+                    }
+
+                    // Reset game
+                    setTimeout(() => {
+                        document.getElementById('betForm').classList.remove('hidden');
+                        document.getElementById('gameArea').classList.add('hidden');
+                        document.getElementById('betAmount').value = '';
+                        diceBet = 0;
+                    }, 2000);
+                }
+            };
+
+            animate();
+        }
+
+        function selectChoice(choice) {
+            selectedChoice = choice;
+
+            document.getElementById('headsBtn').classList.remove('selected');
+            document.getElementById('tailsBtn').classList.remove('selected');
+
+            document.getElementById(choice + 'Btn').classList.add('selected');
+            document.getElementById('flipBtn').classList.remove('hidden');
+        }
+
+        async function flipCoin() {
+            if (!selectedChoice) {
+                showMessage('Please select heads or tails', 'error');
+                return;
+            }
+
+            const betAmount = parseInt(document.getElementById('betAmount').value);
+
+            if (betAmount < 1000 || betAmount > 100000) {
+                showMessage('Bet must be between 1,000 and 100,000 LSC', 'error');
+                return;
+            }
+
+            // Check balance
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('balance')
+                .eq('id', currentUser.id)
+                .single();
+
+            if (profile.balance < betAmount) {
+                showMessage('Insufficient balance', 'error');
+                return;
+            }
+
+            // Deduct bet
+            await updateBalance(-betAmount);
+
+            // Hide bet form and show result
+            document.getElementById('betForm').classList.add('hidden');
+            document.getElementById('resultArea').classList.remove('hidden');
+
+            const coinResult = document.getElementById('coinResult');
+            const resultText = document.getElementById('resultText');
+
+            // Animation
+            const flips = ['⚪', '⚫', '⚪', '⚫', '⚪', '⚫'];
+            let flipIndex = 0;
+
+            const animate = async () => {
+                if (flipIndex < flips.length) {
+                    coinResult.textContent = flips[flipIndex];
+                    flipIndex++;
+                    setTimeout(animate, 200);
+                } else {
+                    // Final result
+                    const result = Math.random() < 0.5 ? 'heads' : 'tails';
+                    coinResult.textContent = result === 'heads' ? '⚪' : '⚫';
+
+                    const won = result === selectedChoice;
+                    await updateWager(betAmount);
+
+                    if (won) {
+                        const winnings = Math.floor(betAmount * 1.9);
+                        await addWinnings(winnings);
+                        resultText.textContent = `🎉 You won ${winnings.toLocaleString()} LSC!`;
+                        resultText.style.color = '#28a745';
+                    } else {
+                        resultText.textContent = `😞 You lost ${betAmount.toLocaleString()} LSC!`;
+                        resultText.style.color = '#dc3545';
+                    }
+
+                    // Reset after 3 seconds
+                    setTimeout(() => {
+                        document.getElementById('betForm').classList.remove('hidden');
+                        document.getElementById('resultArea').classList.add('hidden');
+                        document.getElementById('betAmount').value = '';
+                        selectedChoice = null;
+                        document.getElementById('headsBtn').classList.remove('selected');
+                        document.getElementById('tailsBtn').classList.remove('selected');
+                        document.getElementById('flipBtn').classList.add('hidden');
+                    }, 3000);
+                }
+            };
+
+            animate();
+        }
+
+        async function spinSlots() {
+            const betAmount = parseInt(document.getElementById('betAmount').value);
+
+            if (betAmount < 1000 || betAmount > 100000) {
+                showMessage('Bet must be between 1,000 and 100,000 LSC', 'error');
+                return;
+            }
+
+            // Check balance
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('balance')
+                .eq('id', currentUser.id)
+                .single();
+
+            if (profile.balance < betAmount) {
+                showMessage('Insufficient balance', 'error');
+                return;
+            }
+
+            // Deduct bet
+            await updateBalance(-betAmount);
+
+            // Hide bet form and show result
+            document.getElementById('betForm').classList.add('hidden');
+            document.getElementById('resultArea').classList.remove('hidden');
+
+            const reel1 = document.getElementById('reel1');
+            const reel2 = document.getElementById('reel2');
+            const reel3 = document.getElementById('reel3');
+            const resultText = document.getElementById('resultText');
+
+            const symbols = ['🍒', '🍋', '🍊', '🍇', '🔔', '⭐', '💎'];
+
+            // Spinning animation
+            let spinCount = 0;
+            const maxSpins = 10;
+
+            const spin = async () => {
+                if (spinCount < maxSpins) {
+                    reel1.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                    reel2.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                    reel3.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                    spinCount++;
+                    setTimeout(spin, 100);
+                } else {
+                    // Final result
+                    const final1 = symbols[Math.floor(Math.random() * symbols.length)];
+                    const final2 = symbols[Math.floor(Math.random() * symbols.length)];
+                    const final3 = symbols[Math.floor(Math.random() * symbols.length)];
+
+                    reel1.textContent = final1;
+                    reel2.textContent = final2;
+                    reel3.textContent = final3;
+
+                    // Calculate winnings
+                    let winnings = 0;
+                    let message = '';
+                    let color = 'error';
+
+                    if (final1 === final2 && final2 === final3) {
+                        // Jackpot
+                        if (final1 === '💎') {
+                            winnings = betAmount * 50;
+                        } else if (final1 === '⭐') {
+                            winnings = betAmount * 25;
+                        } else if (final1 === '🔔') {
+                            winnings = betAmount * 15;
+                        } else {
+                            winnings = betAmount * 10;
+                        }
+                        message = `JACKPOT! You won ${winnings.toLocaleString()} LSC!`;
+                        color = 'success';
+                    } else if (final1 === final2 || final2 === final3 || final1 === final3) {
+                        // Two of a kind
+                        winnings = betAmount * 2;
+                        message = `Two of a kind! You won ${winnings.toLocaleString()} LSC!`;
+                        color = 'info';
+                    } else {
+                        // Loss
+                        message = 'Better luck next time!';
+                        color = 'error';
+                    }
+
+                    if (winnings > 0) {
+                        await addWinnings(winnings);
+                        await updateWager(betAmount);
+                    } else {
+                        await updateWager(betAmount);
+                    }
+
+                    resultText.textContent = message;
+                    resultText.className = `result-text ${color}`;
+
+                    // Reset after 3 seconds
+                    setTimeout(() => {
+                        document.getElementById('betForm').classList.remove('hidden');
+                        document.getElementById('resultArea').classList.add('hidden');
+                        document.getElementById('betAmount').value = '';
+                    }, 3000);
+                }
+            };
+
+            spin();
+        }
+
+        // ===================== HELPER FUNCTIONS =====================
+        async function updateWager(amount) {
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('total_wager')
+                .eq('id', currentUser.id)
+                .single();
+
+            const newWager = profile.total_wager + amount;
+
+            await supabase
+                .from('profiles')
+                .update({ total_wager: newWager })
+                .eq('id', currentUser.id);
+        }
+
+        async function addWinnings(amount) {
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('balance')
+                .eq('id', currentUser.id)
+                .single();
+
+            const newBalance = profile.balance + amount;
+
+            await supabase
+                .from('profiles')
+                .update({ balance: newBalance })
+                .eq('id', currentUser.id);
+
+            updateBalanceDisplay();
+        }
+
+        async function updateBalance(amount) {
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('balance')
+                .eq('id', currentUser.id)
+                .single();
+
+            const newBalance = profile.balance + amount;
+
+            await supabase
+                .from('profiles')
+                .update({ balance: newBalance })
+                .eq('id', currentUser.id);
+
+            updateBalanceDisplay();
+        }
+
+        async function updateBalanceDisplay() {
+            if (!currentUser) return;
+
+            try {
+                const { data: profile } = await supabase
+                    .from('profiles')
+                    .select('balance, username')
+                    .eq('id', currentUser.id)
+                    .single();
+
+                const balanceElements = document.querySelectorAll('#balance');
+                balanceElements.forEach(el => {
+                    el.textContent = `${profile.balance.toLocaleString()} LSC`;
+                });
+
+                const usernameElements = document.querySelectorAll('#username');
+                usernameElements.forEach(el => {
+                    el.textContent = profile.username;
+                });
+            } catch (error) {
+                console.error('Error updating balance:', error);
+            }
+        }
+
+        function showMessage(text, type = 'info') {
+            const messageElement = document.getElementById('message');
+            if (messageElement) {
+                messageElement.textContent = text;
+                messageElement.className = type;
+                messageElement.classList.remove('hidden');
+            }
+        }
+
+        // Auth tab switching
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tab switching for login/register
+            const loginTab = document.getElementById('loginTab');
+            const registerTab = document.getElementById('registerTab');
+            if (loginTab && registerTab) {
+                loginTab.addEventListener('click', function() {
+                    loginTab.classList.add('active');
+                    registerTab.classList.remove('active');
+                    document.getElementById('loginForm').classList.remove('hidden');
+                    document.getElementById('registerForm').classList.add('hidden');
+                });
+                
+                registerTab.addEventListener('click', function() {
+                    registerTab.classList.add('active');
+                    loginTab.classList.remove('active');
+                    document.getElementById('registerForm').classList.remove('hidden');
+                    document.getElementById('loginForm').classList.add('hidden');
+                });
+            }
+
+            // Initialize app
+            init();
+        });
+    </script>
+</body>
+</html>
